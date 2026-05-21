@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyQuest - Planner Gamificado</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --bg-input: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --purple: #a855f7;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            background-color: rgb(0, 140, 255);
+            color: var(--text-main);
+            min-height: 100vh;
+        }
+
+        .dashboard-container {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            min-height: 100vh;
+        }
+
+        /* BARRA LATERAL */
+        .sidebar {
+            background-color: rgb(0, 87, 158);
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border-right: 1px solid #334155;
+            gap: 25px;
+        }
+
+        .profile-section {
+            text-align: center;
+            width: 100%;
+        }
+
+        .avatar-wrapper {
+            position: relative;
+            width: 90px;
+            height: 90px;
+            margin: 0 auto 15px auto;
+            cursor: pointer;
+        }
+
+        .avatar {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--primary), var(--purple));
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 40px;
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.4);
+            transition: transform 0.3s;
+            overflow: hidden;
+            object-fit: cover;
+        }
+
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .avatar-hover-hint {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.7);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .avatar-wrapper:hover .avatar-hover-hint {
+            opacity: 1;
+        }
+
+        #avatar-input {
+            display: none;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 15px;
+            background-color: var(--purple);
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-top: 8px;
+        }
+
+        .stats-container {
+            width: 100%;
+        }
+
+        .stat-card {
+            background-color: rgba(255, 255, 255, 0.03);
+            padding: 15px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .stat-card i { font-size: 24px; }
+        .icon-gold { color: var(--warning); }
+        .icon-blue { color: #38bdf8; }
+
+        .stat-info { flex-grow: 1; }
+        .stat-label { font-size: 12px; color: var(--text-muted); display: block; }
+        .stat-value { font-size: 20px; font-weight: bold; }
+
+        .xp-bar-container {
+            width: 100%;
+            height: 8px;
+            background-color: #475569;
+            border-radius: 4px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+
+        .xp-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #38bdf8, var(--primary));
+            transition: width 0.4s ease;
+        }
+
+        .xp-text { font-size: 10px; color: var(--text-muted); display: block; margin-top: 2px; text-align: right; }
+
+        /* SEÇÃO DE CONQUISTAS NA SIDEBAR */
+        .achievements-section {
+            width: 100%;
+            border-top: 1px solid #334155;
+            padding-top: 20px;
+        }
+
+        .achievements-section h3 {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .titles-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .title-tag {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #a5b4fc;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* CONTEÚDO PRINCIPAL */
+        .main-content {
+            padding: 40px;
+            max-width: 1000px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .main-header { margin-bottom: 30px; }
+        .main-header h1 { font-size: 28px; margin-bottom: 5px; }
+        .main-header p { color: var(--text-muted); }
+
+        /* FORMULÁRIO */
+        .form-section {
+            background-color: var(--bg-card);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+        }
+
+        .form-row { display: flex; gap: 15px; }
+        .mt { margin-top: 15px; }
+
+        input, select {
+            background-color: var(--bg-input);
+            border: 1px solid #475569;
+            color: var(--text-main);
+            padding: 12px 15px;
+            border-radius: 8px;
+            font-size: 15px;
+            outline: none;
+            transition: border 0.3s;
+        }
+
+        input[type="text"] { flex-grow: 2; }
+        select, input[type="date"] { flex-grow: 1; }
+        input:focus, select:focus { border-color: var(--primary); }
+
+        button { cursor: pointer; border: none; font-weight: bold; }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+            padding: 12px 25px;
+            border-radius: 8px;
+            transition: background 0.2s;
+        }
+        .btn-primary:hover { background-color: var(--primary-hover); }
+
+        /* FILTROS */
+        .filters { display: flex; gap: 10px; margin-bottom: 20px; }
+        .filter-btn {
+            background-color: var(--bg-card);
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        .filter-btn.active, .filter-btn:hover {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        /* LISTA DE QUESTS */
+        .quests-list { display: flex; flex-direction: column; gap: 15px; }
+
+        .quest-item {
+            background-color: var(--bg-card);
+            padding: 20px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 6px solid var(--primary);
+            transition: transform 0.2s, opacity 0.3s;
+        }
+
+        .quest-item.type-tarefa { border-left-color: var(--success); }
+        .quest-item.type-trabalho { border-left-color: var(--warning); }
+        .quest-item.type-prova { border-left-color: var(--danger); }
+
+        .quest-info h3 { font-size: 18px; margin-bottom: 5px; }
+        .quest-meta { font-size: 13px; color: var(--text-muted); display: flex; gap: 15px; align-items: center; }
+
+        .type-tag {
+            text-transform: uppercase;
+            font-weight: bold;
+            font-size: 11px;
+        }
+        .text-tarefa { color: var(--success); }
+        .text-trabalho { color: var(--warning); }
+        .text-prova { color: var(--danger); }
+
+        .quest-actions { display: flex; gap: 10px; }
+
+        .action-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 16px;
+            transition: filter 0.2s;
+        }
+        .action-btn:hover { filter: brightness(1.2); }
+        .btn-done { background-color: var(--success); }
+        .btn-edit { background-color: var(--primary); }
+        .btn-delete { background-color: var(--danger); }
+
+        /* SEÇÃO DE CONCLUÍDAS E CLASSIFICAÇÃO */
+        .completed-section {
+            margin-top: 50px;
+            border-top: 1px solid #334155;
+            padding-top: 30px;
+        }
+        .completed-section h2 {
+            font-size: 22px;
+            margin-bottom: 20px;
+            color: var(--text-main);
+        }
+        .grade-badge {
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .grade-reprovado { background-color: rgba(239, 68, 68, 0.2); color: var(--danger); }
+        .grade-melhorar { background-color: rgba(245, 158, 11, 0.2); color: var(--warning); }
+        .grade-aprovado { background-color: rgba(16, 185, 129, 0.2); color: var(--success); }
+        .grade-lendario { background-color: rgba(168, 85, 247, 0.2); color: var(--purple); box-shadow: 0 0 10px rgba(168, 85, 247, 0.4); }
+
+        /* MODAIS GAMER */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(4px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            background: var(--bg-card);
+            border: 2px solid var(--primary);
+            box-shadow: 0 0 25px rgba(99, 102, 241, 0.3);
+            border-radius: 16px;
+            width: 90%;
+            max-width: 450px;
+            padding: 30px;
+            text-align: center;
+            transform: scale(0.8);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.active .modal-card {
+            transform: scale(1);
+        }
+
+        /* Estilo específico do Modal de Level Up */
+        .modal-card.level-up-theme {
+            border-color: var(--purple);
+            box-shadow: 0 0 35px rgba(168, 85, 247, 0.5);
+        }
+
+        .level-up-icon {
+            font-size: 50px;
+            color: var(--warning);
+            margin-bottom: 15px;
+            animation: bounce 1s infinite alternate;
+        }
+
+        .level-highlight {
+            font-size: 36px;
+            font-weight: 900;
+            color: var(--purple);
+            display: block;
+            margin: 10px 0;
+            text-shadow: 0 0 10px rgba(168, 85, 247, 0.5);
+        }
+
+        .title-highlight {
+            font-style: italic;
+            color: #a5b4fc;
+            font-weight: bold;
+        }
+
+        .modal-card h2 {
+            font-size: 22px;
+            margin-bottom: 10px;
+            color: var(--text-main);
+        }
+
+        .modal-card p {
+            color: var(--text-muted);
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        .modal-input-group {
+            margin-bottom: 25px;
+        }
+
+        .modal-input-group input {
+            width: 120px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            border: 2px solid #475569;
+            color: #fff;
+            padding: 10px;
+        }
+
+        .modal-input-group input:focus {
+            border-color: var(--purple);
+            box-shadow: 0 0 15px rgba(168, 85, 247, 0.3);
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .btn-modal-confirm {
+            background: linear-gradient(135deg, var(--primary), var(--purple));
+            color: white;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        .btn-modal-cancel {
+            background: #475569;
+            color: var(--text-main);
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-10px); }
+        }
+
+        /* Animação do Avatar */
+        @keyframes levelUpAnimation {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); box-shadow: 0 0 30px var(--purple); }
+            100% { transform: scale(1); }
+        }
+
+        .levelup-active {
+            animation: levelUpAnimation 0.6s ease-in-out;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-container { grid-template-columns: 1fr; }
+            .sidebar { border-right: none; border-bottom: 1px solid #334155; }
+            .form-row { flex-direction: column; }
+            .main-content { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="profile-section">
+                <div class="avatar-wrapper" onclick="document.getElementById('avatar-input').click()">
+                    <div class="avatar" id="avatar-display">
+                        <i class="fas fa-user-ninja"></i>
+                    </div>
+                    <div class="avatar-hover-hint">
+                        <i class="fas fa-camera"></i>
+                    </div>
+                </div>
+                <input type="file" id="avatar-input" accept="image/*">
+
+                <h2 id="player-name">Estudante Lendário</h2>
+                <span class="badge" id="player-rank">Recruta</span>
+            </div>
+
+            <div class="stats-container">
+                <div class="stat-card">
+                    <i class="fas fa-star icon-gold"></i>
+                    <div class="stat-info">
+                        <span class="stat-label">Pontos</span>
+                        <span class="stat-value" id="total-score">0</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <i class="fas fa-trophy icon-blue"></i>
+                    <div class="stat-info">
+                        <span class="stat-label">Nível <span id="current-level">1</span></span>
+                        <div class="xp-bar-container">
+                            <div class="xp-bar-fill" id="xp-bar" style="width: 0%;"></div>
+                        </div>
+                        <span class="xp-text" id="xp-text">0 / 100 XP</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="achievements-section">
+                <h3><i class="fas fa-award text-purple"></i> Títulos Obtidos</h3>
+                <div class="titles-list" id="unlocked-titles">
+                    </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="main-header">
+                <h1><i class="fas fa-calendar-check"></i> Quest Log de Estudos</h1>
+                <p>Cumpra suas missões acadêmicas e ganhe recompensas!</p>
+            </header>
+
+            <section class="form-section">
+                <form id="quest-form">
+                    <input type="hidden" id="edit-id">
+                    <div class="form-row">
+                        <input type="text" id="quest-title" placeholder="Nome da tarefa, prova ou trabalho..." required>
+                        <select id="quest-type" required>
+                            <option value="tarefa">Tarefa Simples (10 XP)</option>
+                            <option value="trabalho">Trabalho (30 XP)</option>
+                            <option value="prova">Prova (50 XP)</option>
+                        </select>
+                    </div>
+                    <div class="form-row mt">
+                        <input type="date" id="quest-date" required>
+                        <button type="submit" id="btn-submit" class="btn-primary">
+                            <i class="fas fa-plus"></i> Adicionar Missão
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="quests-section">
+                <div class="filters">
+                    <button class="filter-btn active" data-filter="all">Todas Ativas</button>
+                    <button class="filter-btn" data-filter="tarefa">Tarefas</button>
+                    <button class="filter-btn" data-filter="trabalho">Trabalhos</button>
+                    <button class="filter-btn" data-filter="prova">Provas</button>
+                </div>
+
+                <div class="quests-list" id="quests-container">
+                    </div>
+            </section>
+
+            <section class="completed-section">
+                <h2><i class="fas fa-history"></i> Missões Cumpridas & Notas</h2>
+                <div class="quests-list" id="completed-container">
+                    </div>
+            </section>
+        </main>
+    </div>
+
+    <div class="modal-overlay" id="grade-modal">
+        <div class="modal-card">
+            <h2><i class="fas fa-scroll icon-gold"></i> Missão Cumprida!</h2>
+            <p>Insira o seu resultado final para registrar esta conquista no seu histórico:</p>
+            <div class="modal-input-group">
+                <input type="number" id="modal-grade-input" step="0.1" min="0" max="10" placeholder="0.0">
+            </div>
+            <div class="modal-buttons">
+                <button class="btn-modal-cancel" id="btn-modal-cancel">Cancelar</button>
+                <button class="btn-modal-confirm" id="btn-modal-confirm">Registrar Nota</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="level-up-modal">
+        <div class="modal-card level-up-theme">
+            <div class="level-up-icon"><i class="fas fa-box-open"></i></div>
+            <h2>RECOMPENSA DESBLOQUEADA!</h2>
+            <p>Seus esforços geraram resultados significativos. Você avançou para o:</p>
+            <span class="level-highlight" id="modal-level-value">NÍVEL 2</span>
+            <p>Novo título adicionado ao seu arsenal: <span class="title-highlight" id="modal-title-value">"Aprendiz Decidido"</span></p>
+            <div class="modal-buttons" style="margin-top: 20px;">
+                <button class="btn-modal-confirm" id="btn-level-up-close" style="width: 100%;">Reivindicar Recompensa</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Inicialização do Estado (Contendo agora a foto de perfil em Base64)
+        let gameState = JSON.parse(localStorage.getItem('studyQuest_state')) || {
+            score: 0,
+            xp: 0,
+            level: 1,
+            quests: [],
+            completedQuests: [],
+            unlockedTitles: ["Recruta"],
+            profileImage: null
+        };
+
+        if(!gameState.completedQuests) gameState.completedQuests = [];
+        if(!gameState.unlockedTitles) gameState.unlockedTitles = ["Recruta"];
+
+        const rewards = {
+            tarefa: { xp: 10, points: 50 },
+            trabalho: { xp: 30, points: 150 },
+            prova: { xp: 50, points: 300 }
+        };
+
+        const ranks = {
+            1: "Recruta",
+            2: "Aprendiz Decidido",
+            3: "Estudioso Veloz",
+            4: "Explorador da Mente",
+            5: "Sábio Estrategista",
+            6: "Mestre Teórico",
+            7: "Arqueólogo de Dados",
+            8: "Alquimista do Conhecimento",
+            9: "Mestre do Conhecimento",
+            10: "Imortal Acadêmico"
+        };
+
+        let activeQuestIdForGrade = null;
+
+        // Elementos DOM
+        const questForm = document.getElementById('quest-form');
+        const questTitle = document.getElementById('quest-title');
+        const questType = document.getElementById('quest-type');
+        const questDate = document.getElementById('quest-date');
+        const editId = document.getElementById('edit-id');
+        const btnSubmit = document.getElementById('btn-submit');
+        const questsContainer = document.getElementById('quests-container');
+        const completedContainer = document.getElementById('completed-container');
+        const unlockedTitlesContainer = document.getElementById('unlocked-titles');
+
+        // Modais
+        const gradeModal = document.getElementById('grade-modal');
+        const modalGradeInput = document.getElementById('modal-grade-input');
+        const btnModalConfirm = document.getElementById('btn-modal-confirm');
+        const btnModalCancel = document.getElementById('btn-modal-cancel');
+        
+        const levelUpModal = document.getElementById('level-up-modal');
+        const modalLevelValue = document.getElementById('modal-level-value');
+        const modalTitleValue = document.getElementById('modal-title-value');
+        const btnLevelUpClose = document.getElementById('btn-level-up-close');
+
+        // Profile Upload
+        const avatarInput = document.getElementById('avatar-input');
+        const avatarDisplay = document.getElementById('avatar-display');
+
+        const totalScoreEl = document.getElementById('total-score');
+        const currentLevelEl = document.getElementById('current-level');
+        const xpBarEl = document.getElementById('xp-bar');
+        const xpTextEl = document.getElementById('xp-text');
+        const playerRankEl = document.getElementById('player-rank');
+
+        let currentFilter = 'all';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            updateDashboardUI();
+            renderQuests();
+            renderCompletedQuests();
+            renderUnlockedTitles();
+            loadProfileImage();
+            setupFilters();
+            setupModalEvents();
+            setupProfileUpload();
+        });
+
+        function saveState() {
+            localStorage.setItem('studyQuest_state', JSON.stringify(gameState));
+        }
+
+        function updateDashboardUI() {
+            totalScoreEl.textContent = gameState.score;
+            currentLevelEl.textContent = gameState.level;
+            
+            const xpNeeded = gameState.level * 100;
+            const xpPercentage = (gameState.xp / xpNeeded) * 100;
+            
+            xpBarEl.style.width = `${xpPercentage}%`;
+            xpTextEl.textContent = `${gameState.xp} / ${xpNeeded} XP`;
+            
+            playerRankEl.textContent = ranks[gameState.level] || "Imortal Acadêmico";
+        }
+
+        function renderUnlockedTitles() {
+            unlockedTitlesContainer.innerHTML = '';
+            gameState.unlockedTitles.forEach(title => {
+                const titleEl = document.createElement('div');
+                titleEl.className = 'title-tag';
+                titleEl.innerHTML = `<i class="fas fa-medal"></i> ${title}`;
+                unlockedTitlesContainer.appendChild(titleEl);
+            });
+        }
+
+        // Sistema para carregar e salvar a foto de perfil enviada
+        function setupProfileUpload() {
+            avatarInput.addEventListener('change', function() {
+                const file = this.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.addEventListener('load', function() {
+                        gameState.profileImage = this.result;
+                        saveState();
+                        loadProfileImage();
+                    });
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+
+        function loadProfileImage() {
+            if (gameState.profileImage) {
+                avatarDisplay.innerHTML = `<img src="${gameState.profileImage}" alt="Foto de perfil">`;
+            } else {
+                avatarDisplay.innerHTML = `<i class="fas fa-user-ninja"></i>`;
+            }
+        }
+
+        questForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const id = editId.value;
+            const title = questTitle.value;
+            const type = questType.value;
+            const date = questDate.value;
+
+            if (id) {
+                const quest = gameState.quests.find(q => q.id == id);
+                if (quest) {
+                    quest.title = title;
+                    quest.type = type;
+                    quest.date = date;
+                }
+                btnSubmit.innerHTML = `<i class="fas fa-plus"></i> Adicionar Missão`;
+                editId.value = '';
+            } else {
+                const newQuest = {
+                    id: Date.now(),
+                    title,
+                    type,
+                    date,
+                };
+                gameState.quests.push(newQuest);
+            }
+
+            saveState();
+            renderQuests();
+            questForm.reset();
+        });
+
+        function renderQuests() {
+            questsContainer.innerHTML = '';
+            
+            const filteredQuests = gameState.quests.filter(q => currentFilter === 'all' || q.type === currentFilter);
+
+            if (filteredQuests.length === 0) {
+                questsContainer.innerHTML = `<p style="text-align:center; color:var(--text-muted); margin-top:20px;">Nenhuma missão ativa nesta categoria. Hora do descanso!</p>`;
+                return;
+            }
+
+            filteredQuests.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+            filteredQuests.forEach(quest => {
+                const dateFormatted = new Date(quest.date + 'T00:00:00').toLocaleDateString('pt-BR');
+                
+                const questEl = document.createElement('div');
+                questEl.className = `quest-item type-${quest.type}`;
+                questEl.innerHTML = `
+                    <div class="quest-info">
+                        <h3>${quest.title}</h3>
+                        <div class="quest-meta">
+                            <span class="type-tag text-${quest.type}"><i class="fas fa-shield-halved"></i> ${quest.type}</span>
+                            <span><i class="far fa-calendar"></i> Prazo: ${dateFormatted}</span>
+                            <span><i class="fas fa-angle-double-up text-success"></i> +${rewards[quest.type].xp} XP</span>
+                        </div>
+                    </div>
+                    <div class="quest-actions">
+                        <button onclick="openGradeModal(${quest.id})" class="action-btn btn-done" title="Concluir Missão"><i class="fas fa-check"></i></button>
+                        <button onclick="editQuest(${quest.id})" class="action-btn btn-edit" title="Editar"><i class="fas fa-edit"></i></button>
+                        <button onclick="deleteQuest(${quest.id})" class="action-btn btn-delete" title="Excluir"><i class="fas fa-trash"></i></button>
+                    </div>
+                `;
+                questsContainer.appendChild(questEl);
+            });
+        }
+
+        function getGradeClassification(grade) {
+            if (grade < 5) return { text: "Reprovado", class: "grade-reprovado" };
+            if (grade >= 5 && grade < 7) return { text: "Precisa Melhorar", class: "grade-melhorar" };
+            if (grade >= 7 && grade < 10) return { text: "Aprovado", class: "grade-aprovado" };
+            if (grade == 10) return { text: "Lendário", class: "grade-lendario" };
+            return { text: "Sem classificação", class: "" };
+        }
+
+        function openGradeModal(id) {
+            activeQuestIdForGrade = id;
+            modalGradeInput.value = '';
+            gradeModal.classList.add('active');
+            modalGradeInput.focus();
+        }
+
+        function closeGradeModal() {
+            gradeModal.classList.remove('active');
+            activeQuestIdForGrade = null;
+        }
+
+        function setupModalEvents() {
+            btnModalCancel.addEventListener('click', closeGradeModal);
+            
+            btnModalConfirm.addEventListener('click', () => {
+                const gradeValue = parseFloat(modalGradeInput.value.replace(',', '.'));
+                if (isNaN(gradeValue) || gradeValue < 0 || gradeValue > 10) {
+                    alert("A nota deve ser um número válido entre 0 e 10!");
+                    return;
+                }
+                processQuestCompletion(activeQuestIdForGrade, gradeValue);
+                closeGradeModal();
+            });
+
+            modalGradeInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') btnModalConfirm.click();
+            });
+
+            // Evento para fechar o novo modal de Level Up
+            btnLevelUpClose.addEventListener('click', () => {
+                levelUpModal.classList.remove('active');
+            });
+        }
+
+        function processQuestCompletion(id, grade) {
+            const questIndex = gameState.quests.findIndex(q => q.id === id);
+            if (questIndex === -1) return;
+
+            const quest = gameState.quests[questIndex];
+            const reward = rewards[quest.type];
+
+            gameState.score += reward.points;
+            gameState.xp += reward.xp;
+
+            let xpNeeded = gameState.level * 100;
+            if (gameState.xp >= xpNeeded) {
+                gameState.xp -= xpNeeded;
+                gameState.level++;
+                
+                const newTitle = ranks[gameState.level] || "Imortal Acadêmico";
+                if (newTitle && !gameState.unlockedTitles.includes(newTitle)) {
+                    gameState.unlockedTitles.push(newTitle);
+                }
+                
+                // Dispara o novo modal gamer de Level Up
+                triggerLevelUpGamerModal(gameState.level, newTitle);
+            }
+
+            const completedItem = {
+                ...quest,
+                grade: grade,
+                completionDate: new Date().toLocaleDateString('pt-BR')
+            };
+            gameState.completedQuests.push(completedItem);
+            gameState.quests.splice(questIndex, 1);
+
+            saveState();
+            updateDashboardUI();
+            renderQuests();
+            renderCompletedQuests();
+            renderUnlockedTitles();
+        }
+
+        function renderCompletedQuests() {
+            completedContainer.innerHTML = '';
+
+            if (gameState.completedQuests.length === 0) {
+                completedContainer.innerHTML = `<p style="text-align:center; color:var(--text-muted); margin-top:10px;">Nenhuma missão concluída ainda. Vá conquistar suas notas!</p>`;
+                return;
+            }
+
+            const reversedCompleted = [...gameState.completedQuests].reverse();
+
+            reversedCompleted.forEach(quest => {
+                const classification = getGradeClassification(quest.grade);
+                
+                const questEl = document.createElement('div');
+                questEl.className = `quest-item type-${quest.type}`;
+                questEl.style.opacity = '0.85';
+                questEl.innerHTML = `
+                    <div class="quest-info">
+                        <h3 style="text-decoration: line-through; color: var(--text-muted);">${quest.title}</h3>
+                        <div class="quest-meta">
+                            <span class="type-tag text-${quest.type}"><i class="fas fa-check-circle"></i> ${quest.type}</span>
+                            <span><i class="fas fa-star text-warning"></i> Nota: <strong>${quest.grade.toFixed(1)}</strong></span>
+                            <span class="grade-badge ${classification.class}">${classification.text}</span>
+                        </div>
+                    </div>
+                    <div class="quest-actions">
+                        <button onclick="deleteCompletedQuest(${quest.id})" class="action-btn btn-delete" title="Excluir do histórico"><i class="fas fa-trash"></i></button>
+                    </div>
+                `;
+                completedContainer.appendChild(questEl);
+            });
+        }
+
+        function deleteCompletedQuest(id) {
+            if (confirm("Deseja remover este registro permanentemente do histórico?")) {
+                gameState.completedQuests = gameState.completedQuests.filter(q => q.id !== id);
+                saveState();
+                renderCompletedQuests();
+            }
+        }
+
+        // Abre o novo modal personalizado de evolução de nível
+        function triggerLevelUpGamerModal(level, title) {
+            modalLevelValue.textContent = `NÍVEL ${level}`;
+            modalTitleValue.textContent = `"${title}"`;
+            
+            // Efeito colateral de balanço no avatar da barra lateral
+            const avatarWrap = document.querySelector('.avatar-wrapper');
+            avatarWrap.classList.add('levelup-active');
+            setTimeout(() => avatarWrap.classList.remove('levelup-active'), 600);
+
+            // Exibe o modal gamer de level up
+            levelUpModal.classList.add('active');
+        }
+
+        function editQuest(id) {
+            const quest = gameState.quests.find(q => q.id === id);
+            if (!quest) return;
+
+            questTitle.value = quest.title;
+            questType.value = quest.type;
+            questDate.value = quest.date;
+            editId.value = quest.id;
+
+            btnSubmit.innerHTML = `<i class="fas fa-save"></i> Salvar Alterações`;
+            questTitle.focus();
+        }
+
+        function deleteQuest(id) {
+            if (confirm("Deseja mesmo remover e abandonar essa missão?")) {
+                gameState.quests = gameState.quests.filter(q => q.id !== id);
+                saveState();
+                renderQuests();
+            }
+        }
+
+        function setupFilters() {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                    e.target.classList.add('active');
+                    currentFilter = e.target.getAttribute('data-filter');
+                    renderQuests();
+                });
+            });
+        }
+    </script>
+</body>
+</html>
